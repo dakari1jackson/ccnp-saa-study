@@ -1,0 +1,21 @@
+# Secrets / local config
+.env
+.env.*
+*.pem
+*.key
+credentials*
+.aws/
+
+# Practice exam / course dumps (never commit)
+boson*/
+**/boson/**
+simulearn-dumps/
+**/exam-dumps/
+*.qti
+*.exsim*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
