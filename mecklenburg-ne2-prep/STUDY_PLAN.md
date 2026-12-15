@@ -32,21 +32,21 @@
 
 | Where | Focus |
 |-------|-------|
-| School 2h | Catalyst Center + SD-Access concepts (Cisco Live / YouTube). Write fabric roles & flow in your words. |
+| School 2h | Watch **VIDEOS.md** Priority 1 SDA (+ start Cat Center shorts). Write fabric roles & flow in your words. |
 | Home 3h | DevNet: Catalyst Center ~2h, ISE ~1h (policy sets, live logs, failed-auth detail) |
 
 ### Wed — 5h
 
 | Where | Focus |
 |-------|-------|
-| School 2h | Voice 1h + OSPF 1h |
+| School 2h | **VIDEOS.md** ISE webinar sections + OSPF neighbor-states video; flashcards |
 | Home 3h | BGP + routing extras 1h; STAR stories 1h; quiz ISE + Catalyst Center 1h |
 
 ### Thu — 5h *(do not keep light)*
 
 | Where | Focus |
 |-------|-------|
-| School 2h | Voice + routing flashcards; 30 min SD-WAN overview (vManage/vSmart/vBond) |
+| School 2h | Voice video + BGP warm-up + **≤15 min** SD-WAN overview; then flashcards only |
 | Home 3h | Full mock 1h → fix weak answers 1h → short behavioral mock 1h |
 | Stop | By 9–10 PM. Sleep > extra hour. |
 

@@ -13,6 +13,7 @@ Chapters: ISE · Catalyst Center · SD-Access · Voice · OSPF/BGP — with diag
 Also see:
 - `STUDY_PLAN.md` — hour-by-hour plan through Friday
 - `CHEAT_SHEET.md` — one-page technical reference
+- `VIDEOS.md` — prioritized Cisco / YouTube watch list (~5–6 hours must-watch)
 
 ## Pull on your computer
 
