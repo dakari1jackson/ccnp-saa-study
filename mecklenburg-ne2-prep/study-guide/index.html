@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mecklenburg NE II — Technical Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Network Engineer II — Technical Study Guide</h1>
+    <p>Mecklenburg County · Interview Fri Dec 18, 2026 2:30 PM ET · Dakari Jackson</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpi">
+    <span><b>Focus</b> ISE · Catalyst Center · SD-Access · Voice · OSPF/BGP</span>
+    <span><b>Budget</b> ~18–20 study hours</span>
+    <span><b>Style</b> Hiring-manager screen (concepts + troubleshooting)</span>
+  </div>
+
+  <nav class="toc">
+    <h2>Chapters</h2>
+    <ol>
+      <li><a href="01-ise.html"><strong>Cisco ISE &amp; 802.1X</strong></a> — personas, EAP, policy, Live Logs, switch CLI, TrustSec</li>
+      <li><a href="02-catalyst-center.html"><strong>Cisco Catalyst Center</strong></a> — Day-0→N, Assurance, SWIM, templates, ISE integration</li>
+      <li><a href="03-sd-access.html"><strong>SD-Access (software-defined enterprise)</strong></a> — fabric roles, VXLAN/LISP, VN/SGT + short SD-WAN note</li>
+      <li><a href="04-voice.html"><strong>Voice &amp; Collaboration</strong></a> — voice VLAN, QoS, CUCM path, phone/one-way audio faults</li>
+      <li><a href="05-routing.html"><strong>Routing deep review</strong></a> — OSPF states, BGP path selection, redistribution, L2 extras</li>
+    </ol>
+  </nav>
+
+  <h2>How to use this guide</h2>
+  <ol>
+    <li>Read one chapter at a time. Study the diagram first, then the tables.</li>
+    <li>Out loud, explain each diagram in 60 seconds with no notes.</li>
+    <li>Do the end-of-chapter quiz. Wrong answers → re-read that section only.</li>
+    <li>On DevNet sandbox days: click the same menus you read about here.</li>
+  </ol>
+
+  <div class="callout warn">
+    <strong class="label">JD translation that matters</strong>
+    The posting says “software-defined enterprise network” next to Catalyst Center / ISE / wireless.
+    That almost always means <strong>SD-Access (campus fabric)</strong>, not SD-WAN.
+    Know SD-Access deeply. Keep SD-WAN to a 2–3 sentence overview.
+  </div>
+
+  <h2>Suggested order for your hours</h2>
+  <table>
+    <tr><th>When</th><th>Chapter</th><th>Also do</th></tr>
+    <tr><td>Mon / early Tue</td><td>01 ISE</td><td>Write failed-auth flow from memory</td></tr>
+    <tr><td>Tue</td><td>02 Catalyst Center + 03 SD-Access</td><td>DevNet sandbox click-through</td></tr>
+    <tr><td>Wed</td><td>04 Voice + 05 OSPF start</td><td>Flashcards</td></tr>
+    <tr><td>Thu</td><td>05 BGP + full review</td><td>Mock interview</td></tr>
+    <tr><td>Fri AM</td><td>Skim diagrams only</td><td>No new topics</td></tr>
+  </table>
+
+  <h2>Diagram pack</h2>
+  <div class="grid-2">
+    <figure class="figure">
+      <img src="diagrams/ise-8021x-flow.jpg" alt="ISE 802.1X access flow" />
+      <figcaption>ISE 802.1X — Chapter 1</figcaption>
+    </figure>
+    <figure class="figure">
+      <img src="diagrams/catalyst-center-lifecycle.jpg" alt="Catalyst Center lifecycle" />
+      <figcaption>Catalyst Center lifecycle — Chapter 2</figcaption>
+    </figure>
+    <figure class="figure">
+      <img src="diagrams/sda-fabric-roles.jpg" alt="SD-Access fabric roles" />
+      <figcaption>SD-Access fabric roles — Chapter 3</figcaption>
+    </figure>
+    <figure class="figure">
+      <img src="diagrams/voice-path.jpg" alt="Voice packet path" />
+      <figcaption>Voice path — Chapter 4</figcaption>
+    </figure>
+    <figure class="figure">
+      <img src="diagrams/ospf-states.jpg" alt="OSPF neighbor states" />
+      <figcaption>OSPF states — Chapter 5</figcaption>
+    </figure>
+    <figure class="figure">
+      <img src="diagrams/bgp-path-selection.jpg" alt="BGP path selection" />
+      <figcaption>BGP path selection — Chapter 5</figcaption>
+    </figure>
+  </div>
+
+  <div class="callout ok">
+    <strong class="label">Interview posture</strong>
+    You already run ISE and Catalyst switching at CMS scale. Your job in this guide is to sound crisp on
+    <em>how</em> the pieces fit (especially Catalyst Center + SD-Access), and to narrate troubleshooting like a Tier-3 engineer.
+  </div>
+
+  <p><a href="01-ise.html"><strong>Start Chapter 1 → Cisco ISE</strong></a></p>
+</div>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 — Cisco ISE Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Chapter 1 — Cisco Identity Services Engine (ISE)</h1>
+    <p>802.1X · RADIUS/TACACS+ · Policy · Troubleshooting · TrustSec</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapter-nav">
+    <a href="index.html">Home</a>
+    <a class="active" href="01-ise.html">1 ISE</a>
+    <a href="02-catalyst-center.html">2 Cat Center</a>
+    <a href="03-sd-access.html">3 SD-Access</a>
+    <a href="04-voice.html">4 Voice</a>
+    <a href="05-routing.html">5 Routing</a>
+  </nav>
+
+  <h2>1. What ISE is (say it in one breath)</h2>
+  <p>
+    ISE is Cisco’s <strong>policy and identity platform</strong> for network access control (NAC).
+    It decides <em>who/what</em> may join the wired or wireless network and <em>what access</em> they get
+    (VLAN, ACL, Security Group Tag, redirect, etc.). It also does device administration via TACACS+.
+  </p>
+  <div class="callout">
+    <strong class="label">AAA in plain English</strong>
+    <strong>Authentication</strong> = prove identity.<br />
+    <strong>Authorization</strong> = decide privileges / network result.<br />
+    <strong>Accounting</strong> = log what happened (session start/stop, commands).
+  </div>
+
+  <h2>2. Deployment personas</h2>
+  <table>
+    <tr><th>Persona</th><th>Job</th><th>What you say in interview</th></tr>
+    <tr>
+      <td><strong>PAN</strong><br/>Policy Admin Node</td>
+      <td>Primary admin UI / config authority. Often paired with secondary PAN for HA.</td>
+      <td>“Where we make policy changes.”</td>
+    </tr>
+    <tr>
+      <td><strong>PSN</strong><br/>Policy Service Node</td>
+      <td>Radius/TACACS workhorse. Authenticates &amp; authorizes. Scales out for load.</td>
+      <td>“The node the switches and WLCs talk to.”</td>
+    </tr>
+    <tr>
+      <td><strong>MnT</strong><br/>Monitoring &amp; Troubleshooting</td>
+      <td>Stores logs, Live Logs, reports, dashboards.</td>
+      <td>“Where I open Live Logs to see why auth failed.”</td>
+    </tr>
+  </table>
+  <p>
+    Small deployments may co-locate personas on fewer nodes. Large enterprise (county / school district scale)
+    usually separates PSNs geographically near the NADs and keeps MnT for visibility.
+  </p>
+
+  <h2>3. The 802.1X cast and packet path</h2>
+  <figure class="figure">
+    <img src="diagrams/ise-8021x-flow.jpg" alt="Cisco ISE 802.1X Access Flow" />
+    <figcaption>
+      Endpoint speaks <strong>EAPoL</strong> to the switch/WLC. The NAD encapsulates EAP inside
+      <strong>RADIUS</strong> to the ISE PSN. ISE checks identity stores (commonly AD), then returns an authorization result.
+    </figcaption>
+  </figure>
+
+  <table>
+    <tr><th>Role</th><th>Device</th><th>Protocol face</th></tr>
+    <tr><td>Supplicant</td><td>Laptop, phone, IoT with 802.1X client</td><td>EAPoL to switch/AP</td></tr>
+    <tr><td>Authenticator (NAD)</td><td>Access switch or WLC</td><td>RADIUS client to ISE</td></tr>
+    <tr><td>Authentication server</td><td>ISE PSN</td><td>RADIUS server; may query AD/LDAP/cert store</td></tr>
+  </table>
+
+  <h3>Step-by-step sequence (memorize)</h3>
+  <ol>
+    <li>Link comes up. Switch port starts in unauthorized state (except whatever open/fail-open policy you set).</li>
+    <li>Supplicant and switch exchange EAP (Identity request/response).</li>
+    <li>Switch packages EAP into RADIUS Access-Request → ISE PSN.</li>
+    <li>ISE runs <strong>Authentication policy</strong> (allowed protocols + identity source sequence).</li>
+    <li>If auth succeeds, ISE evaluates <strong>Authorization policy</strong> (conditions → results).</li>
+    <li>RADIUS Access-Accept carries attributes: VLAN, Filter-ID/dACL name, SGT, redirect URL, session timeout, etc.</li>
+    <li>Switch applies result; traffic is allowed per that policy. Accounting may start.</li>
+    <li>Later, <strong>CoA</strong> (Change of Authorization) can reauth or terminate if posture/profiling changes.</li>
+  </ol>
+
+  <h2>4. RADIUS vs TACACS+</h2>
+  <table>
+    <tr><th></th><th>RADIUS</th><th>TACACS+</th></tr>
+    <tr><td>Primary use on ISE</td><td>Network access (users/devices on ports/SSIDs)</td><td>Device admin (who can SSH to the switch and which commands)</td></tr>
+    <tr><td>Transport</td><td>UDP (1812/1813 or 1645/1646)</td><td>TCP 49</td></tr>
+    <tr><td>Encryption</td><td>Password field (not full packet historically)</td><td>Encrypts full payload</td></tr>
+    <tr><td>Authorization model</td><td>Often one-shot network result</td><td>Command-level authorization possible</td></tr>
+  </table>
+  <div class="callout warn">
+    <strong class="label">Common mix-up</strong>
+    Don’t say “we use TACACS for 802.1X.” Wired/wireless NAC is RADIUS. TACACS+ is for network device logins.
+  </div>
+
+  <h2>5. EAP methods you must know</h2>
+  <table>
+    <tr><th>Method</th><th>Credentials</th><th>When used</th><th>Tradeoff</th></tr>
+    <tr>
+      <td><strong>PEAP</strong> (often PEAP-MSCHAPv2)</td>
+      <td>Username / password inside TLS tunnel to server</td>
+      <td>Most common enterprise user auth</td>
+      <td>Needs user/pass infra; server cert must be trusted by clients</td>
+    </tr>
+    <tr>
+      <td><strong>EAP-TLS</strong></td>
+      <td>Mutual certificates</td>
+      <td>Highest assurance, machine or user certs</td>
+      <td>Best security; PKI operational cost</td>
+    </tr>
+    <tr>
+      <td><strong>EAP-FAST</strong></td>
+      <td>Tunnel + PAC / credentials</td>
+      <td>Cisco environments, some legacy</td>
+      <td>Less universal than PEAP/TLS</td>
+    </tr>
+    <tr>
+      <td><strong>TEAP</strong></td>
+      <td>Tunnel; can do machine+user</td>
+      <td>Modern Windows scenarios</td>
+      <td>Know it exists; don’t deep-dive unless asked</td>
+    </tr>
+  </table>
+
+  <h3>MAB — MAC Authentication Bypass</h3>
+  <p>
+    Devices with <strong>no 802.1X supplicant</strong> (printers, some phones, badge readers, IoT) can authenticate by MAC address.
+    The switch sends the MAC as the RADIUS identity. ISE matches endpoints via identity groups / profiling.
+  </p>
+  <div class="callout warn">
+    <strong class="label">Risk to say out loud</strong>
+    MACs are spoofable. Treat MAB as weaker. Prefer 802.1X where possible; use profiling + tight authz;
+    consider MAB only for known endpoints, maybe combined with low-privilege VLAN / dACL.
+  </div>
+
+  <h2>6. Policy sets — how ISE decides</h2>
+  <p>Think of a policy set as a container matched by condition (wired vs wireless, location, device type), then inside it:</p>
+  <ol>
+    <li><strong>Authentication policy</strong> — allowed protocols + identity source sequence (AD, Internal Users, Certificate Profile…).</li>
+    <li><strong>Authorization policy</strong> — ordered rules: IF conditions THEN results. First match wins (order matters).</li>
+  </ol>
+  <table>
+    <tr><th>Common conditions</th><th>Common results (Authorization Profile)</th></tr>
+    <tr>
+      <td>
+        AD group membership<br/>
+        Endpoint identity group / profile<br/>
+        Wired vs Wireless<br/>
+        Location / NAD group<br/>
+        Posture status (compliant / unknown)<br/>
+        Certificate attributes
+      </td>
+      <td>
+        Access-Accept + VLAN<br/>
+        Downloadable ACL (dACL)<br/>
+        Airespace ACL / Filter-ID<br/>
+        Security Group Tag (SGT)<br/>
+        Web redirect (guest / CWA / posture)<br/>
+        Reauth timer / session timeout<br/>
+        Deny access
+      </td>
+    </tr>
+  </table>
+
+  <div class="svg-wrap" aria-label="Auth then Authz diagram">
+    <svg viewBox="0 0 900 160" width="100%" xmlns="http://www.w3.org/2000/svg" role="img">
+      <rect x="10" y="40" width="160" height="70" rx="8" fill="#1a4f8b"/>
+      <text x="90" y="70" text-anchor="middle" fill="#fff" font-size="14" font-family="Segoe UI,Arial">RADIUS Request</text>
+      <text x="90" y="92" text-anchor="middle" fill="#cfe0f5" font-size="12" font-family="Segoe UI,Arial">from NAD</text>
+      <path d="M180 75 H230" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+      <rect x="230" y="40" width="180" height="70" rx="8" fill="#0f766e"/>
+      <text x="320" y="70" text-anchor="middle" fill="#fff" font-size="14" font-family="Segoe UI,Arial">Authentication</text>
+      <text x="320" y="92" text-anchor="middle" fill="#d1fae5" font-size="12" font-family="Segoe UI,Arial">Who are you?</text>
+      <path d="M410 75 H460" stroke="#334155" stroke-width="3"/>
+      <rect x="460" y="40" width="180" height="70" rx="8" fill="#9a3412"/>
+      <text x="550" y="70" text-anchor="middle" fill="#fff" font-size="14" font-family="Segoe UI,Arial">Authorization</text>
+      <text x="550" y="92" text-anchor="middle" fill="#ffedd5" font-size="12" font-family="Segoe UI,Arial">What do you get?</text>
+      <path d="M640 75 H690" stroke="#334155" stroke-width="3"/>
+      <rect x="690" y="40" width="190" height="70" rx="8" fill="#142033"/>
+      <text x="785" y="70" text-anchor="middle" fill="#fff" font-size="14" font-family="Segoe UI,Arial">Access-Accept</text>
+      <text x="785" y="92" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="Segoe UI,Arial">VLAN / dACL / SGT</text>
+      <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#334155"/></marker></defs>
+    </svg>
+  </div>
+
+  <h2>7. Profiling, posture, guest, pxGrid</h2>
+  <table>
+    <tr><th>Feature</th><th>What it does</th><th>Interview one-liner</th></tr>
+    <tr>
+      <td>Profiling</td>
+      <td>Classifies endpoints (DHCP, HTTP, CDP/LLDP, NMAP, etc.) into identity groups</td>
+      <td>“We use profiling so printers get printer policy without static MAC lists forever.”</td>
+    </tr>
+    <tr>
+      <td>Posture</td>
+      <td>Checks endpoint health (AV, patch, disk encrypt) via AnyConnect/secure client</td>
+      <td>“Non-compliant endpoints get quarantine VLAN until they remediate.”</td>
+    </tr>
+    <tr>
+      <td>Guest / CWA</td>
+      <td>Hotspot, self-reg, sponsored guest; Central Web Auth redirect</td>
+      <td>“Unknown users hit a portal; after login ISE CoA’s them into guest access.”</td>
+    </tr>
+    <tr>
+      <td>pxGrid</td>
+      <td>Shares context with Catalyst Center, FMC, steathwatch, etc.</td>
+      <td>“ISE is the identity source; other platforms consume groups/SGTs/session info.”</td>
+    </tr>
+    <tr>
+      <td>CoA</td>
+      <td>ISE tells NAD to reauthenticate or disconnect mid-session</td>
+      <td>“Needed when posture flips or guest finishes portal login.”</td>
+    </tr>
+  </table>
+
+  <h2>8. TrustSec / SGTs (ties to SD-Access)</h2>
+  <p>
+    Instead of only putting users in VLANs, ISE can assign a <strong>Security Group Tag (SGT)</strong>.
+    Switches/firewalls enforce <strong>SGACL</strong> policy based on source/destination SGT
+    (e.g., Employees can talk to Printers on print ports; Guests cannot reach Servers).
+  </p>
+  <ul>
+    <li>Classification: ISE authorization assigns SGT.</li>
+    <li>Propagation: inline tagging and/or SXP (SGT Exchange Protocol) to devices that need the mapping.</li>
+    <li>Enforcement: SGACL on capable devices; in SD-Access, policy follows the user across the fabric.</li>
+  </ul>
+
+  <h2>9. Switch-side essentials (Catalyst)</h2>
+  <p>You don’t need to memorize every knob, but you should recognize the building blocks:</p>
+  <ul>
+    <li>AAA / RADIUS server group pointing at ISE PSNs (and dead-server handling)</li>
+    <li>802.1X + MAB on access ports; order/priority (often dot1x then mab)</li>
+    <li>Open vs closed mode / critical VLAN (fail-open vs fail-closed during ISE outage — know the tradeoff)</li>
+    <li>IBNS 2.0 / access-session style configs on modern IOS-XE</li>
+  </ul>
+  <pre># Troubleshooting show commands (say these in the interview)
+show aaa servers
+show authentication sessions
+show authentication sessions interface Gi1/0/10 details
+show radius statistics
+show access-session interface Gi1/0/10 details   ! newer platforms</pre>
+
+  <h2>10. Tier-3 troubleshooting playbook (this is the money question)</h2>
+  <p><strong>Prompt:</strong> “A user can’t get on the network / 802.1X fails. Walk me through it.”</p>
+  <ol>
+    <li><strong>Define scope:</strong> One user or many? One switch/SSID or campus-wide? Wired or wireless? Started after a change?</li>
+    <li><strong>ISE Live Logs first:</strong> Find the MAC/username. Read the <em>exactly stated</em> failure reason. Don’t guess.</li>
+    <li><strong>Bucket the failure:</strong>
+      <ul>
+        <li>Credential / password / account locked / disabled in AD</li>
+        <li>Certificate: trust, expiry, wrong EKU, revoked, client didn’t present cert</li>
+        <li>Protocol mismatch (supplicant offering EAP ISE won’t allow)</li>
+        <li>No matching authorization rule → default deny or wrong profile</li>
+        <li>Identity source sequence failed (AD join broken, LDAP timeout, clock skew)</li>
+        <li>NAD/RADIUS: secret mismatch, NAD not defined, PSN unreachable, UDP blocked</li>
+      </ul>
+    </li>
+    <li><strong>On the NAD:</strong> session state, VLAN applied, RADIUS server status, interface config.</li>
+    <li><strong>Wireless extras:</strong> SSID security settings, WLC RADIUS, client exclusion, DHCP after auth.</li>
+    <li><strong>Fix + verify:</strong> one change at a time; confirm Live Log Access-Accept and user traffic.</li>
+    <li><strong>Document:</strong> root cause + preventive action (you already do this at CMS).</li>
+  </ol>
+
+  <table>
+    <tr><th>Live Log symptom (examples)</th><th>Likely layer</th><th>Next check</th></tr>
+    <tr><td>Wrong password / failed authentication</td><td>Identity</td><td>AD account, lockout, user typing domain\user correctly</td></tr>
+    <tr><td>Certificate rejected / unknown CA</td><td>PKI</td><td>Trusted cert profile, client machine cert chain, NTP</td></tr>
+    <tr><td>Authentication succeeded, Authorization failed</td><td>Authz policy</td><td>Rule order, group membership, endpoint group</td></tr>
+    <tr><td>No response / NAD issues</td><td>RADIUS path</td><td>Shared secret, firewall, PSN health, NAD IP in ISE</td></tr>
+    <tr><td>Dynamic authorization failed</td><td>CoA</td><td>CoA port/ACL on NAD, RFC 3576/CoA enabled</td></tr>
+  </table>
+
+  <div class="callout ok">
+    <strong class="label">Strong interview phrasing</strong>
+    “I start in ISE Live Logs for ground truth, classify the failure, then validate the NAD session and RADIUS path.
+    I treat auth and authz as separate problems — a lot of ‘can’t get on’ tickets are successful auth with the wrong authorization result.”
+  </div>
+
+  <h2>11. How this maps to your CMS experience</h2>
+  <ul>
+    <li>You already <strong>administer ISE</strong> — lean on real examples (policy changes, endpoint issues, wireless RADIUS).</li>
+    <li>If asked about scale: multiple PSNs, monitoring, change control, and not breaking 10k APs with a bad policy push.</li>
+    <li>Honest gap: deep fabric/SGT design may be thinner if CMS is more Meraki-centric at the edge — pivot to ISE fundamentals + lab time on Catalyst Center.</li>
+  </ul>
+
+  <div class="quiz">
+    <h3>Chapter 1 quiz — answer without scrolling up</h3>
+    <ol>
+      <li>Name the three ISE personas and one job each.</li>
+      <li>Explain PEAP vs EAP-TLS in one sentence each.</li>
+      <li>User authenticates, but gets guest VLAN. Auth or authorization?</li>
+      <li>List your first four steps for a failed 802.1X ticket.</li>
+      <li>Why is MAB riskier than 802.1X?</li>
+      <li>What is CoA for?</li>
+      <li>RADIUS or TACACS+ for switch SSH command authorization?</li>
+    </ol>
+    <p>Reply in chat with answers when ready — I’ll grade them.</p>
+  </div>
+
+  <div class="footer-nav">
+    <a href="index.html">← Guide home</a>
+    <a href="02-catalyst-center.html">Next: Catalyst Center →</a>
+  </div>
+</div>
+</body>
+</html>

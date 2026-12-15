@@ -46,3 +46,10 @@ cp weeks/TEMPLATE.md weeks/YYYY-Www.md
 - Target is **4/4 hours**. If a block is missed, leave it unchecked and note it in the check-in.
 - Log Boson weak areas as **topic tags only** (no exam question text).
 - Do not commit practice-exam banks, course dumps, or secrets.
+
+## Interview sprint (Dec 2026)
+
+Mecklenburg County **Network Engineer II** technical study guide:
+
+→ **[mecklenburg-ne2-prep/study-guide/index.html](mecklenburg-ne2-prep/study-guide/index.html)**
+

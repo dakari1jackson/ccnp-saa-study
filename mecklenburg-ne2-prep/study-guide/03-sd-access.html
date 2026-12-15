@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>03 — SD-Access Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Chapter 3 — SD-Access (Software-Defined Enterprise Network)</h1>
+    <p>Fabric roles · Underlay/Overlay · VN · SGT · vs SD-WAN</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapter-nav">
+    <a href="index.html">Home</a>
+    <a href="01-ise.html">1 ISE</a>
+    <a href="02-catalyst-center.html">2 Cat Center</a>
+    <a class="active" href="03-sd-access.html">3 SD-Access</a>
+    <a href="04-voice.html">4 Voice</a>
+    <a href="05-routing.html">5 Routing</a>
+  </nav>
+
+  <div class="callout warn">
+    <strong class="label">Read the JD correctly</strong>
+    “Maintain security and access control policies within a software-defined enterprise network” + Catalyst Center + ISE + wireless
+    = <strong>SD-Access campus fabric</strong>. SD-WAN is a different product family (WAN overlay). Know both names; deep-dive SD-Access.
+  </div>
+
+  <h2>1. What problem SD-Access solves</h2>
+  <ul>
+    <li>Classic campus: VLAN sprawl, ACL spaghetti, policy tied to IP/subnet.</li>
+    <li>SD-Access: identity-based policy (SGT) that can <strong>follow the user</strong>, simpler segmentation via Virtual Networks, automated fabric provisioning via Catalyst Center.</li>
+    <li>Value pitch: faster secure onboarding, consistent macro/micro segmentation, easier operations at scale.</li>
+  </ul>
+
+  <h2>2. Fabric roles diagram</h2>
+  <figure class="figure">
+    <img src="diagrams/sda-fabric-roles.jpg" alt="SD-Access fabric roles" />
+    <figcaption>Overlay = VXLAN data plane + LISP control plane. Underlay = routed campus (often IS-IS). ISE assigns SGTs.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>Role</th><th>What it does</th><th>Say this</th></tr>
+    <tr>
+      <td><strong>Edge node</strong></td>
+      <td>Access switch where endpoints plug in / APs connect. Encapsulates into fabric.</td>
+      <td>“User’s first hop into the fabric.”</td>
+    </tr>
+    <tr>
+      <td><strong>Control plane node</strong></td>
+      <td>LISP Map-Server / Map-Resolver. Tracks which edge owns an endpoint EID.</td>
+      <td>“Directory of who lives where in the fabric.”</td>
+    </tr>
+    <tr>
+      <td><strong>Border node</strong></td>
+      <td>Exit/entry between fabric and rest of world (DC, internet, WAN, shared services).</td>
+      <td>“Fabric’s gateway to outside networks.”</td>
+    </tr>
+    <tr>
+      <td><strong>Fabric WLC</strong></td>
+      <td>Wireless controller integrated so SSIDs map into fabric VN/SGT model.</td>
+      <td>“Wireless joins the same policy domain as wired.”</td>
+    </tr>
+    <tr>
+      <td><strong>Catalyst Center</strong></td>
+      <td>Orchestrates underlay/overlay, pools, VN, fabric provisioning.</td>
+      <td>“Single pane that builds and operates the fabric.”</td>
+    </tr>
+    <tr>
+      <td><strong>ISE</strong></td>
+      <td>AuthN/AuthZ; assigns SGT / group-based policy.</td>
+      <td>“Identity brain for micro-segmentation.”</td>
+    </tr>
+  </table>
+
+  <h2>3. Underlay vs overlay (must be crisp)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Underlay</h3>
+      <ul>
+        <li>Physical/routed network that carries packets between fabric nodes.</li>
+        <li>Typically IS-IS (common Cisco choice) or OSPF.</li>
+        <li>Goal: simple IP reachability MTU-safe for VXLAN (usually need bigger MTU).</li>
+        <li>Loop-free L3, ECMP, dual-homing.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Overlay</h3>
+      <ul>
+        <li><strong>Data plane:</strong> VXLAN (UDP encapsulation, VNI).</li>
+        <li><strong>Control plane:</strong> LISP (EID ↔ RLOC mappings).</li>
+        <li>Endpoints identified by EID (often IP/MAC context); location is RLOC (edge loopback).</li>
+        <li>Hosts can move; mapping updates — policy can stay with identity/SGT.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="svg-wrap">
+    <svg viewBox="0 0 900 210" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="20" width="860" height="80" rx="8" fill="#e8eef6" stroke="#1a4f8b"/>
+      <text x="40" y="50" fill="#1a4f8b" font-size="16" font-family="Segoe UI,Arial" font-weight="700">OVERLAY — user traffic in VXLAN tunnels</text>
+      <text x="40" y="75" fill="#334155" font-size="13" font-family="Segoe UI,Arial">LISP tells Edge-A that User-1 is reachable via RLOC of Edge-B · VNs separate routing tables · SGTs tag identity</text>
+      <rect x="20" y="120" width="860" height="70" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
+      <text x="40" y="150" fill="#0f766e" font-size="16" font-family="Segoe UI,Arial" font-weight="700">UNDERLAY — IP transport between loopbacks</text>
+      <text x="40" y="175" fill="#334155" font-size="13" font-family="Segoe UI,Arial">IS-IS/OSPF · MTU for VXLAN · dual spines/cores · no user VLAN complexity required here</text>
+    </svg>
+  </div>
+
+  <h2>4. Virtual Networks &amp; SGTs</h2>
+  <table>
+    <tr><th>Concept</th><th>Analogy</th><th>Use</th></tr>
+    <tr>
+      <td><strong>Virtual Network (VN)</strong></td>
+      <td>Like a VRF / macro-segment</td>
+      <td>Separate Corp vs IoT vs Guest at a coarse level</td>
+    </tr>
+    <tr>
+      <td><strong>SGT / TrustSec</strong></td>
+      <td>Micro-segment tag on sessions</td>
+      <td>Employees vs Contractors vs Cameras inside a VN</td>
+    </tr>
+    <tr>
+      <td><strong>Anycast gateway</strong></td>
+      <td>Same SVI/gateway IP on many edges</td>
+      <td>Host can roam; default gateway always “local”</td>
+    </tr>
+  </table>
+  <p>
+    Interview story: “Macro segmentation with VNs, micro with SGTs from ISE. Users keep policy when they move because enforcement is identity-based, not only subnet-based.”
+  </p>
+
+  <h2>5. Endpoint onboarding in fabric (wired story)</h2>
+  <ol>
+    <li>Endpoint connects to edge → 802.1X/MAB to ISE (same Chapter 1 flow).</li>
+    <li>ISE returns AuthZ including SGT (and VN mapping as designed).</li>
+    <li>Edge registers endpoint with control plane (LISP map-register).</li>
+    <li>Traffic to another fabric endpoint: edge encapsulates VXLAN to destination RLOC.</li>
+    <li>Traffic to outside: edge → border → external (shared services / DC / internet).</li>
+  </ol>
+
+  <h2>6. Shared services &amp; borders (high level)</h2>
+  <ul>
+    <li>DNS, DHCP, ISE, AD often sit in shared services outside or carefully extended.</li>
+    <li>Borders hand off between fabric VN and traditional routing domains.</li>
+    <li>Fusion routers / firewalls may interconnect VNs with policy (know the term; don’t overclaim design experience).</li>
+  </ul>
+
+  <h2>7. Operations &amp; failure thinking</h2>
+  <table>
+    <tr><th>Symptom</th><th>Think about</th></tr>
+    <tr><td>Fabric control plane down</td><td>New mappings fail; existing may limp — HA for CP nodes matters</td></tr>
+    <tr><td>Underlay MTU too small</td><td>VXLAN drops / weird PMTUD issues</td></tr>
+    <tr><td>ISE unreachable</td><td>Critical auth mode / fail-open vs closed — same NAC tradeoffs</td></tr>
+    <tr><td>Border issue</td><td>Fabric-internal OK, external apps fail</td></tr>
+    <tr><td>Wrong SGT</td><td>Auth succeeded but SGACL blocks app — authz/policy problem</td></tr>
+  </table>
+
+  <h2>8. SD-WAN — overview only (don’t overstudy)</h2>
+  <div class="card">
+    <p><strong>One paragraph answer:</strong></p>
+    <p>
+      Cisco SD-WAN (Viptela) builds a secure overlay across transports (MPLS, Internet, LTE).
+      Controllers: <strong>vManage</strong> (management), <strong>vSmart</strong> (control plane / policies),
+      <strong>vBond</strong> (orchestration/auth of new devices). Edge routers (cEdge/vEdge) sit at sites.
+      It’s WAN-focused. SD-Access is campus-focused. They can coexist (fabric site + SD-WAN to other sites).
+    </p>
+    <p>If asked “have you deployed SD-WAN?” → honest no / limited exposure, then show you know the roles above.</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Chapter 3 quiz</h3>
+    <ol>
+      <li>Name four fabric roles and one sentence each.</li>
+      <li>What protocol is the SD-Access data plane? Control plane?</li>
+      <li>Underlay vs overlay — 20-second explanation.</li>
+      <li>VN vs SGT — macro vs micro.</li>
+      <li>Why did we treat SD-WAN as secondary for this JD?</li>
+    </ol>
+  </div>
+
+  <div class="footer-nav">
+    <a href="02-catalyst-center.html">← Catalyst Center</a>
+    <a href="04-voice.html">Next: Voice →</a>
+  </div>
+</div>
+</body>
+</html>

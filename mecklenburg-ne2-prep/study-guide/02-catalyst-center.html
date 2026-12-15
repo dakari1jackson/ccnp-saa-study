@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02 — Catalyst Center Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Chapter 2 — Cisco Catalyst Center</h1>
+    <p>Formerly DNA Center · Day-0 to Day-N · Assurance · SWIM · ISE integration</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapter-nav">
+    <a href="index.html">Home</a>
+    <a href="01-ise.html">1 ISE</a>
+    <a class="active" href="02-catalyst-center.html">2 Cat Center</a>
+    <a href="03-sd-access.html">3 SD-Access</a>
+    <a href="04-voice.html">4 Voice</a>
+    <a href="05-routing.html">5 Routing</a>
+  </nav>
+
+  <div class="callout warn">
+    <strong class="label">Your biggest resume gap — own it cleanly</strong>
+    You have not run Catalyst Center in production (Prime + Meraki + ISE instead). Interview answer:
+    “Not production yet. I’ve worked the DevNet lab and it maps to inventory, image, template, and assurance workflows I already do — plus our Catalyst 9K / ISE stack. I’d ramp fast.”
+  </div>
+
+  <h2>1. What Catalyst Center is</h2>
+  <p>
+    Catalyst Center is Cisco’s <strong>campus network controller / management &amp; assurance platform</strong>.
+    It discovers devices, applies consistent design (sites, settings, templates), onboards new switches (PnP),
+    manages images (SWIM), pushes policy (often with ISE), can orchestrate <strong>SD-Access fabric</strong>,
+    and shows client/network health in Assurance.
+  </p>
+  <table>
+    <tr><th>Old world (you know)</th><th>Catalyst Center world</th></tr>
+    <tr><td>Cisco Prime Infrastructure</td><td>Catalyst Center (broader automation + Assurance + fabric)</td></tr>
+    <tr><td>Per-box CLI / snippets</td><td>Design + templates + intent workflows</td></tr>
+    <tr><td>SolarWinds / PRTG alerts</td><td>Assurance issues/insights (still keep NMS — they coexist)</td></tr>
+    <tr><td>Manual onboarding</td><td>Plug and Play (PnP) Day-0</td></tr>
+  </table>
+
+  <h2>2. Lifecycle diagram</h2>
+  <figure class="figure">
+    <img src="diagrams/catalyst-center-lifecycle.jpg" alt="Catalyst Center Day 0 to Day N" />
+    <figcaption>Remember the story: discover → design the site → onboard → operate with templates/SWIM → assure health.</figcaption>
+  </figure>
+
+  <h2>3. Core building blocks</h2>
+  <h3>Inventory &amp; discovery</h3>
+  <ul>
+    <li>Discovers Catalyst switches, routers, WLCs, APs (via CDP/LLDP, IP ranges, controllers).</li>
+    <li>Tracks reachability, sync status, role, site assignment.</li>
+    <li>Interview line: “If Assurance is blind, I check discovery credentials, SNMP/CLI reachability, and site assignment first.”</li>
+  </ul>
+
+  <h3>Site hierarchy &amp; network settings</h3>
+  <ul>
+    <li>Global → Area → Building → Floor (wireless maps live here).</li>
+    <li>Settings inherit: AAA (ISE), DHCP, DNS, NTP, Syslog, SNMP, Telemetry, Wireless SSIDs, etc.</li>
+    <li>Why it matters: wrong inheritance = devices get wrong AAA or NTP and “mysterious” auth/cert failures.</li>
+  </ul>
+
+  <h3>Day-0 — Plug and Play (PnP)</h3>
+  <ol>
+    <li>New switch boots, finds Catalyst Center (DHCP option / DNS / cloud redirect / USB — know the idea).</li>
+    <li>Claimed to a site; onboarding template applies base config.</li>
+    <li>Device lands in inventory managed — ready for Day-N.</li>
+  </ol>
+  <p>Tie to your experience: this is the controller version of the school cutover playbook you already run manually.</p>
+
+  <h3>Day-N — templates &amp; compliance</h3>
+  <ul>
+    <li>Regular/CLI templates and composite templates for access, distribution, etc.</li>
+    <li>Variables for hostname, interfaces, VLANs.</li>
+    <li>Compliance: detect drift from intended config.</li>
+  </ul>
+
+  <h3>SWIM — Software Image Management</h3>
+  <ul>
+    <li>Golden image per device family/role.</li>
+    <li>Pre-checks, distribute, activate, reboot windows.</li>
+    <li>Interview gold: “I schedule SWIM in change windows, stage images first, have a rollback image, and sample-verify after.”</li>
+  </ul>
+
+  <h3>Assurance</h3>
+  <table>
+    <tr><th>View</th><th>What you look for</th></tr>
+    <tr><td>Network health</td><td>Device reachability, crashes, high CPU, link issues</td></tr>
+    <tr><td>Client health</td><td>Onboarding failures, DHCP, AAA, association, roaming</td></tr>
+    <tr><td>Application health</td><td>App experience (when telemetry feeds it)</td></tr>
+    <tr><td>Issues / sensors</td><td>Root-cause suggestions; AI/ML insights (don’t oversell — verify)</td></tr>
+  </table>
+  <div class="callout">
+    <strong class="label">Tier-3 habit</strong>
+    Assurance is a starting point, not gospel. Correlate with ISE Live Logs, switch CLI, WLC, and your NMS (SolarWinds/PRTG) — exactly how you already escalate at CMS.
+  </div>
+
+  <h2>4. Policy &amp; ISE integration</h2>
+  <ul>
+    <li>Catalyst Center integrates with ISE (pxGrid / ERS APIs depending on workflow).</li>
+    <li>Group-based access control / SGTs designed in the controller, enforced with ISE + capable devices.</li>
+    <li>For SD-Access: Catalyst Center is the fabric orchestrator; ISE is the policy/identity engine.</li>
+  </ul>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 900 150" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <rect x="40" y="35" width="200" height="80" rx="8" fill="#1a4f8b"/>
+      <text x="140" y="70" text-anchor="middle" fill="#fff" font-size="15" font-family="Segoe UI,Arial">Catalyst Center</text>
+      <text x="140" y="92" text-anchor="middle" fill="#cfe0f5" font-size="12" font-family="Segoe UI,Arial">Intent / Fabric / Assurance</text>
+      <rect x="350" y="35" width="200" height="80" rx="8" fill="#0f766e"/>
+      <text x="450" y="70" text-anchor="middle" fill="#fff" font-size="15" font-family="Segoe UI,Arial">Cisco ISE</text>
+      <text x="450" y="92" text-anchor="middle" fill="#d1fae5" font-size="12" font-family="Segoe UI,Arial">Identity / SGT / RADIUS</text>
+      <rect x="660" y="35" width="200" height="80" rx="8" fill="#142033"/>
+      <text x="760" y="70" text-anchor="middle" fill="#fff" font-size="15" font-family="Segoe UI,Arial">Network devices</text>
+      <text x="760" y="92" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="Segoe UI,Arial">9K / WLC / Border / Edge</text>
+      <path d="M240 75 H350" stroke="#334155" stroke-width="3"/>
+      <text x="295" y="60" text-anchor="middle" fill="#334155" font-size="11" font-family="Segoe UI,Arial">pxGrid / APIs</text>
+      <path d="M550 75 H660" stroke="#334155" stroke-width="3"/>
+      <text x="605" y="60" text-anchor="middle" fill="#334155" font-size="11" font-family="Segoe UI,Arial">RADIUS / netconf</text>
+    </svg>
+  </div>
+
+  <h2>5. Wireless under Catalyst Center</h2>
+  <ul>
+    <li>SSIDs, RF profiles, maps, AP provisioning can be managed centrally.</li>
+    <li>Fabric-enabled wireless vs non-fabric (traditional CAPWAP to WLC).</li>
+    <li>Your bridge story: you already did enterprise wireless migrations and Prime — same operational problems, newer control point.</li>
+  </ul>
+
+  <h2>6. Lab checklist (DevNet / sandbox)</h2>
+  <ol>
+    <li>Log in → explore <strong>Design</strong> hierarchy and Network Settings.</li>
+    <li>Open <strong>Inventory</strong>: pick a switch, note site, software, sync.</li>
+    <li>Find <strong>PnP</strong> / provisioning menus (even if no live claim).</li>
+    <li>Open a <strong>template</strong> example; note variables.</li>
+    <li>Browse <strong>SWIM</strong> / image repository concepts.</li>
+    <li>Open <strong>Assurance</strong> → Network and Client health pages.</li>
+    <li>Find <strong>Policy</strong> / group-based access / fabric menus (even if empty).</li>
+  </ol>
+  <p>After the lab, you should be able to narrate those seven clicks without the UI in front of you.</p>
+
+  <h2>7. Minimal-disruption change story (JD loves this)</h2>
+  <ol>
+    <li>Define success + rollback (previous golden image / config archive).</li>
+    <li>Stage in Catalyst Center (image distribute, template preview).</li>
+    <li>Change window; maintenance mode / notify stakeholders.</li>
+    <li>Pilot one access stack or one IDF first.</li>
+    <li>Validate: Assurance client health, critical apps, ISE auth success rate, uplink redundancy.</li>
+    <li>Expand; watch MnT/NMS; hold rollback trigger criteria.</li>
+  </ol>
+
+  <div class="quiz">
+    <h3>Chapter 2 quiz</h3>
+    <ol>
+      <li>What is SWIM and why do change windows matter for it?</li>
+      <li>Day-0 vs Day-N — one example each.</li>
+      <li>Name three Assurance views and what you’d check for a “can’t connect to Wi‑Fi” ticket.</li>
+      <li>How does Catalyst Center relate to ISE?</li>
+      <li>Give your honest “have you used Catalyst Center?” answer in ≤3 sentences.</li>
+    </ol>
+  </div>
+
+  <div class="footer-nav">
+    <a href="01-ise.html">← ISE</a>
+    <a href="03-sd-access.html">Next: SD-Access →</a>
+  </div>
+</div>
+</body>
+</html>

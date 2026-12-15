@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04 — Voice & Collaboration Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Chapter 4 — Voice &amp; Collaboration</h1>
+    <p>Voice VLAN · PoE · QoS · CUCM path · Troubleshooting</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapter-nav">
+    <a href="index.html">Home</a>
+    <a href="01-ise.html">1 ISE</a>
+    <a href="02-catalyst-center.html">2 Cat Center</a>
+    <a href="03-sd-access.html">3 SD-Access</a>
+    <a class="active" href="04-voice.html">4 Voice</a>
+    <a href="05-routing.html">5 Routing</a>
+  </nav>
+
+  <div class="callout">
+    <strong class="label">Honesty strategy</strong>
+    Voice isn’t on your resume. Frame: “I’ve supported campus networks that carry voice (PoE, QoS, VLAN separation) and I know the registration and one-way-audio playbooks. I haven’t been a CUCM admin day-to-day.” Then show the troubleshooting structure below.
+  </div>
+
+  <h2>1. Path diagram</h2>
+  <figure class="figure">
+    <img src="diagrams/voice-path.jpg" alt="Enterprise voice packet path" />
+    <figcaption>Phone gets power + voice VLAN → QoS trusted at access → signaling to CUCM → media RTP between endpoints (or via CUBE to PSTN).</figcaption>
+  </figure>
+
+  <h2>2. Access-layer building blocks</h2>
+  <table>
+    <tr><th>Topic</th><th>What to know</th></tr>
+    <tr>
+      <td>PoE / PoE+ / UPOE</td>
+      <td>Phones/APs need power. Budget the switch. Undervoltage = reboot loops / no boot.</td>
+    </tr>
+    <tr>
+      <td>Voice VLAN</td>
+      <td>Separate VLAN for phones; data VLAN for PC behind phone. CDP/LLDP-MED tells phone the voice VLAN.</td>
+    </tr>
+    <tr>
+      <td>DHCP</td>
+      <td>Phone needs address + option for TFTP/CUCM. Classic Cisco: <strong>option 150</strong> (TFTP server list). Option 66 sometimes used.</td>
+    </tr>
+    <tr>
+      <td>Trust boundary</td>
+      <td>Classify/mark at the edge (phone often marks EF). Trust phone Cos/DSCP; don’t blindly trust PC ports.</td>
+    </tr>
+  </table>
+
+  <h2>3. QoS cheat numbers (memorize)</h2>
+  <table>
+    <tr><th>Traffic</th><th>PHB / DSCP</th><th>Notes</th></tr>
+    <tr><td>Voice media (RTP)</td><td><strong>EF (46)</strong></td><td>Low latency queue / priority</td></tr>
+    <tr><td>Voice signaling (SIP/SCCP)</td><td><strong>CS3 (24)</strong> often</td><td>Not EF — still important</td></tr>
+    <tr><td>Video</td><td>AF41 common</td><td>More bandwidth than voice</td></tr>
+  </table>
+  <table>
+    <tr><th>Metric</th><th>Target (rule of thumb)</th></tr>
+    <tr><td>One-way latency</td><td>&lt; ~150 ms</td></tr>
+    <tr><td>Jitter</td><td>&lt; ~30 ms</td></tr>
+    <tr><td>Loss</td><td>&lt; ~1%</td></tr>
+  </table>
+  <div class="callout warn">
+    <strong class="label">Why network engineers get pulled into “phone problems”</strong>
+    Duplex mismatches, bad cabling, oversubscribed uplinks, missing QoS on WAN, wrong VLAN, DHCP scope exhaustion —
+    all present as “jabber/phone bad audio” but are campus/WAN issues.
+  </div>
+
+  <h2>4. Call control vocabulary</h2>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><strong>CUCM</strong></td><td>Cisco Unified Communications Manager — call control / registration</td></tr>
+    <tr><td><strong>SIP</strong></td><td>Modern signaling protocol (dominant)</td></tr>
+    <tr><td><strong>SCCP (Skinny)</strong></td><td>Legacy Cisco phone signaling — still seen</td></tr>
+    <tr><td><strong>RTP</strong></td><td>Media (audio/video) packets</td></tr>
+    <tr><td><strong>SRST</strong></td><td>Survivable Remote Site Telephony — local gateway keeps phones up if WAN to CUCM dies</td></tr>
+    <tr><td><strong>CUBE</strong></td><td>Cisco Unified Border Element — SBC for SIP trunks / PSTN handoff, topology hiding</td></tr>
+    <tr><td>Codec G.711 vs G.729</td><td>G.711 ~64 kbps better quality; G.729 compressed for WAN</td></tr>
+  </table>
+
+  <h2>5. Troubleshooting trees</h2>
+  <h3>A) Phone will not register</h3>
+  <ol>
+    <li>Physical/PoE: link lights, <code>show power inline</code>, try known-good cable/port.</li>
+    <li>VLAN: is it in voice VLAN? CDP/LLDP-MED? (<code>show cdp neighbors detail</code>, voice VLAN config).</li>
+    <li>DHCP: did it get an address? Correct scope? Option 150 present?</li>
+    <li>Reachability: ping TFTP/CUCM from phone VLAN; ACLs or routing blocking?</li>
+    <li>CUCM side (with voice team): device MAC, CSS/partition, rejected registration logs.</li>
+  </ol>
+
+  <h3>B) One-way audio or no audio</h3>
+  <ol>
+    <li>Signaling works (call rings/connects) but media fails → focus on <strong>RTP path</strong>.</li>
+    <li>Routing/ACL/firewall between phone subnets; NAT issues on SIP trunks (CUBE).</li>
+    <li>Asymmetric routing; deep packet inspection breaking RTP.</li>
+    <li>Duplex/speed errors and drops on the path; QoS starvation (priority queue misconfig).</li>
+    <li>Capture/SPAN if needed — but start with path and ACL.</li>
+  </ol>
+
+  <h3>C) Choppy audio</h3>
+  <ul>
+    <li>Congestion → confirm QoS markings retained across path; WAN capacity.</li>
+    <li>Wi‑Fi voice: roaming, RF interference, high retry rates (your Wi‑Fi Tier-3 background helps).</li>
+    <li>CPU spikes / duplex mismatch / bad cable.</li>
+  </ul>
+
+  <h2>6. Collaboration adjacent (keep light)</h2>
+  <ul>
+    <li>Soft clients (Jabber/Webex) still need DNS, certs, VPN split-tunnel considerations, QoS if possible.</li>
+    <li>Video meetings: more bandwidth + AF41; wireless airtime matters.</li>
+    <li>County environment: expect change windows and coordination with voice/security teams (JD collaboration bullet).</li>
+  </ul>
+
+  <div class="quiz">
+    <h3>Chapter 4 quiz</h3>
+    <ol>
+      <li>DSCP for voice media? For signaling (common)?</li>
+      <li>What is DHCP option 150 used for?</li>
+      <li>First three checks when a phone won’t register?</li>
+      <li>One-way audio — signaling or media plane problem?</li>
+      <li>What do SRST and CUBE do (one line each)?</li>
+    </ol>
+  </div>
+
+  <div class="footer-nav">
+    <a href="03-sd-access.html">← SD-Access</a>
+    <a href="05-routing.html">Next: Routing →</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05 — Routing Study Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <h1>Chapter 5 — Routing &amp; L2/L3 Review</h1>
+    <p>OSPF · BGP · Redistribution · FHRP · STP extras</p>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="chapter-nav">
+    <a href="index.html">Home</a>
+    <a href="01-ise.html">1 ISE</a>
+    <a href="02-catalyst-center.html">2 Cat Center</a>
+    <a href="03-sd-access.html">3 SD-Access</a>
+    <a href="04-voice.html">4 Voice</a>
+    <a class="active" href="05-routing.html">5 Routing</a>
+  </nav>
+
+  <div class="callout">
+    <strong class="label">Why this chapter exists</strong>
+    Resume lists EIGRP/RIP heavily; JD says L2 &amp; L3 + WAN. Hiring managers spot-check <strong>OSPF</strong> and <strong>BGP</strong>.
+    You touched BGP at Cisco NOC — dust it off and speak in structured troubleshooting language.
+  </div>
+
+  <h2>1. OSPF neighbor state machine</h2>
+  <figure class="figure">
+    <img src="diagrams/ospf-states.jpg" alt="OSPF neighbor states" />
+    <figcaption>Full adjacency is the goal on point-to-point. On Ethernet multiaccess, 2-Way to DROther can be normal.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>State</th><th>Meaning</th></tr>
+    <tr><td>Down</td><td>No hellos heard</td></tr>
+    <tr><td>Init</td><td>Hello received, but they don’t list us yet</td></tr>
+    <tr><td>2-Way</td><td>Bidirectional hellos; DR/BDR election happens here on broadcast</td></tr>
+    <tr><td>ExStart</td><td>Master/slave for DBD exchange; MTU must match</td></tr>
+    <tr><td>Exchange</td><td>DBDs describe LSAs</td></tr>
+    <tr><td>Loading</td><td>Requesting missing LSAs</td></tr>
+    <tr><td>Full</td><td>LSDB aligned with neighbor (for that adjacency)</td></tr>
+  </table>
+
+  <div class="callout warn">
+    <strong class="label">Classic stuck ExStart/Exchange</strong>
+    <strong>MTU mismatch</strong> is the interview answer they expect. Also check: area ID, area type, network type, hello/dead timers, authentication, subnet mask/wildcard, passive interfaces, ACLs filtering OSPF (protocol 89).
+  </div>
+
+  <h3>OSPF LSA types (minimum set)</h3>
+  <table>
+    <tr><th>LSA</th><th>Name</th><th>Origin</th></tr>
+    <tr><td>1</td><td>Router</td><td>Every router in area</td></tr>
+    <tr><td>2</td><td>Network</td><td>DR on multiaccess segment</td></tr>
+    <tr><td>3</td><td>Summary</td><td>ABR — inter-area prefixes</td></tr>
+    <tr><td>4</td><td>ASBR summary</td><td>ABR — how to reach ASBR</td></tr>
+    <tr><td>5</td><td>External</td><td>ASBR — redistributed routes</td></tr>
+    <tr><td>7</td><td>NSSA external</td><td>ASBR in NSSA; converted to 5 at ABR</td></tr>
+  </table>
+
+  <h3>Area types (one-liners)</h3>
+  <ul>
+    <li><strong>Stub:</strong> no type-5 externals; default injected by ABR.</li>
+    <li><strong>Totally stubby:</strong> no type-3/5 (except default) — Cisco popular.</li>
+    <li><strong>NSSA:</strong> allows limited redistribution (type-7) into a stub-like area.</li>
+  </ul>
+
+  <h3>OSPF vs EIGRP (you will be asked)</h3>
+  <table>
+    <tr><th></th><th>OSPF</th><th>EIGRP</th></tr>
+    <tr><td>Type</td><td>Link-state</td><td>Advanced distance-vector (DUAL)</td></tr>
+    <tr><td>Standard</td><td>Open (multi-vendor)</td><td>Cisco-favored (now open-ish but historically Cisco)</td></tr>
+    <tr><td>Structure</td><td>Areas, ABR/ASBR</td><td>AS, query scoping with stubs</td></tr>
+    <tr><td>When you’d choose</td><td>Multi-vendor, large structured campus/WAN, SD-Access underlay common</td><td>Cisco-only shops already invested; fast convergence lab familiarity</td></tr>
+  </table>
+  <p>Good answer: “I’d pick based on existing design and vendor mix. For a greenfield multi-vendor or Cisco SD-Access underlay, OSPF/IS-IS is common. EIGRP is fine where it’s already the standard and the team knows it.”</p>
+
+  <h2>2. BGP path selection</h2>
+  <figure class="figure">
+    <img src="diagrams/bgp-path-selection.jpg" alt="BGP path selection order" />
+    <figcaption>Memorize top of the list cold: Weight → Local Pref → Locally originated → AS-path → Origin → MED → eBGP over iBGP → IGP metric.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>#</th><th>Attribute</th><th>Prefer</th><th>Scope note</th></tr>
+    <tr><td>1</td><td>Weight</td><td>Highest</td><td>Cisco local to router</td></tr>
+    <tr><td>2</td><td>Local Preference</td><td>Highest</td><td>Inside your AS</td></tr>
+    <tr><td>3</td><td>Locally originated</td><td>Network/aggregate over redistributed etc.</td><td></td></tr>
+    <tr><td>4</td><td>AS-path</td><td>Shortest</td><td>Common ISP influence point</td></tr>
+    <tr><td>5</td><td>Origin</td><td>IGP &lt; EGP &lt; Incomplete</td><td></td></tr>
+    <tr><td>6</td><td>MED</td><td>Lowest</td><td>Hint to external AS</td></tr>
+    <tr><td>7</td><td>eBGP vs iBGP</td><td>eBGP preferred</td><td></td></tr>
+    <tr><td>8</td><td>IGP metric to NEXT_HOP</td><td>Lowest</td><td></td></tr>
+  </table>
+  <p>(After these come oldest path / router-ID tiebreaks — mention if asked for more.)</p>
+
+  <h3>eBGP vs iBGP</h3>
+  <ul>
+    <li><strong>eBGP:</strong> between different ASNs; usually TTL 1; next-hop often changed naturally.</li>
+    <li><strong>iBGP:</strong> same AS; full mesh or Route Reflectors; next-hop usually unchanged (need IGP reachability to next-hop or next-hop-self on edges).</li>
+  </ul>
+
+  <h3>Where BGP shows up for a county</h3>
+  <ul>
+    <li>Internet edge / dual ISP</li>
+    <li>WAN / partner connectivity</li>
+    <li>Data center / cloud edges</li>
+    <li>Sometimes SD-WAN underlay/overlay interactions (light mention only)</li>
+  </ul>
+
+  <h2>3. Redistribution &amp; filtering (concepts)</h2>
+  <ul>
+    <li>Mutual redistribution can cause loops — use tags, filters, careful seed metrics.</li>
+    <li>Distribute-lists, prefix-lists, route-maps — know purpose: control what enters a protocol/table.</li>
+    <li>Interview: “I’d avoid two-way redistribution without tags/filters; prefer a clear routing boundary.”</li>
+  </ul>
+
+  <h2>4. First-hop redundancy</h2>
+  <table>
+    <tr><th>Protocol</th><th>Notes</th></tr>
+    <tr><td>HSRP</td><td>Cisco; active/standby VIP</td></tr>
+    <tr><td>VRRP</td><td>Standards-based VIP</td></tr>
+    <tr><td>GLBP</td><td>Cisco; can load-share (less common now)</td></tr>
+  </table>
+  <p>In SD-Access, anycast gateways reduce classic HSRP needs at the edge — nice crossover comment if fabric comes up.</p>
+
+  <h2>5. L2 extras they may poke</h2>
+  <ul>
+    <li><strong>STP/RSTP/PVST+:</strong> root bridge placement, PortFast + BPDU Guard on access, Root Guard on uplinks toward access.</li>
+    <li><strong>EtherChannel:</strong> LACP preferred; mismatched configs = errdisable / not bundling.</li>
+    <li><strong>VLAN/trunk:</strong> allowed VLANs, native VLAN mismatches (CDP warns), pruning.</li>
+  </ul>
+
+  <h2>6. Structured troubleshooting script (use for any routing ticket)</h2>
+  <ol>
+    <li>Is it reachability or performance? One prefix or many?</li>
+    <li>Control plane: neighbors up? (<code>show ip ospf neighbor</code>, <code>show ip bgp summary</code>)</li>
+    <li>RIB/FIB: is the route present? Correct next-hop? (<code>show ip route</code>, <code>show ip cef</code>)</li>
+    <li>Data plane: ACL, PBR, VRF mismatch, NAT, firewall</li>
+    <li>Recent changes: image, template, ISP, redistribution</li>
+  </ol>
+  <pre>show ip ospf neighbor
+show ip ospf interface brief
+show ip route ospf
+show ip bgp summary
+show ip bgp &lt;prefix&gt;
+show ip route &lt;prefix&gt;
+show ip cef &lt;prefix&gt;
+traceroute / ping with source interface</pre>
+
+  <div class="quiz">
+    <h3>Chapter 5 quiz</h3>
+    <ol>
+      <li>OSPF stuck in ExStart — first thing you suspect?</li>
+      <li>List BGP best-path order through MED.</li>
+      <li>When is 2-Way normal in OSPF?</li>
+      <li>eBGP vs iBGP — one key difference for next-hop.</li>
+      <li>OSPF vs EIGRP — when would you choose OSPF?</li>
+      <li>What does an ABR do vs an ASBR?</li>
+    </ol>
+  </div>
+
+  <div class="footer-nav">
+    <a href="04-voice.html">← Voice</a>
+    <a href="index.html">Back to guide home →</a>
+  </div>
+</div>
+</body>
+</html>
