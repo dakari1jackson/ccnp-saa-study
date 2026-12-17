@@ -22,3 +22,5 @@ cd /path/to/ccnp-saa-study
 git pull origin main
 open mecklenburg-ne2-prep/study-guide/index.html
 ```
+
+- `CAT_CENTER_TEMPLATE_PROFILE.md` — Template → Network Profile → Provision (important)
